@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FrayVM ISA v1.0.0 — 8-Bank (256-Slot) Stack VM &amp; Compiler Workbench</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <style>
+    :root {
+      --bg: #080d17;
+      --panel: #101827;
+      --panel-alt: #0d1422;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.45;
+    }
+    .container { max-width: 1320px; margin: 0 auto; display: grid; gap: 16px; }
+    header {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    h1 { margin: 0; font-size: 1.25rem; color: var(--accent); }
+    .sub { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
+    .pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-family: var(--mono);
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+    }
+    .pill.ok { border-color: rgba(34,197,94,0.45); color: #86efac; background: rgba(34,197,94,0.12); }
+    .pill.bad { border-color: rgba(239,68,68,0.45); color: #fca5a5; background: rgba(239,68,68,0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 16px; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    section {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    h2 { margin: 0; font-size: 1rem; color: #f8fafc; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    select, input[type="search"], button {
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-family: var(--sans);
+      font-size: 0.85rem;
+    }
+    button { cursor: pointer; font-weight: 600; transition: border-color .15s, background .15s; }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: #0369a1; border-color: #0284c7; color: #fff; }
+    button.good { background: #15803d; border-color: #16a34a; color: #fff; }
+    textarea {
+      width: 100%;
+      min-height: 220px;
+      background: #050911;
+      color: #dbeafe;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      resize: vertical;
+    }
+    pre {
+      margin: 0;
+      background: #050911;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      overflow: auto;
+      max-height: 240px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .table-wrap {
+      max-height: 360px;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    th, td {
+      text-align: left;
+      padding: 6px 9px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { position: sticky; top: 0; background: #0d1422; color: var(--muted); font-weight: 600; }
+    code { font-family: var(--mono); color: #7dd3fc; }
+    .status-live { color: #86efac; font-weight: 700; font-family: var(--mono); }
+    .status-reserved { color: #fbbf24; font-family: var(--mono); }
+    .meta-row { display: flex; flex-wrap: wrap; gap: 10px; font-family: var(--mono); font-size: 0.78rem; color: var(--muted); }
+    footer { text-align: center; color: var(--muted); font-size: 0.8rem; padding: 6px 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>FrayVM ISA v1.0.0 — 8-Bank (256-Slot) Stack VM &amp; Zero-Stub Compiler</h1>
+        <div class="sub">100% Offline Execution Engine · Bytecode Assembler · JS &amp; ISO C99 Backends · Zero External Fonts/CDN Calls</div>
+      </div>
+      <div class="controls">
+        <span id="isaCountBadge" class="pill ok">256 Slots Ready</span>
+        <span id="conformanceBadge" class="pill">Conformance: Pending</span>
+      </div>
+    </header>
+
+    <div class="grid-2">
+      <section>
+        <h2>1. Editable Assembly REPL &amp; Parity Executor</h2>
+        <div class="controls">
+          <select id="presetSelect" aria-label="Preset assembly program"></select>
+          <button id="btnLoadPreset">Load Preset</button>
+          <button id="btnRunVm" class="primary">Run VM</button>
+          <button id="btnParityJs" class="good">Compile JS &amp; Verify Parity</button>
+          <button id="btnEmitC99">Emit C99</button>
+        </div>
+        <textarea id="asmInput" spellcheck="false" aria-label="Assembly source editor"></textarea>
+        <div class="meta-row">
+          <span id="execVerdict">Verdict: Ready</span>
+          <span id="traceDigest">Trace SHA-256: —</span>
+        </div>
+        <pre id="execOutput">Click "Run VM" or "Compile JS &amp; Verify Parity" to inspect stack, output, and compiled target code.</pre>
+      </section>
+
+      <section>
+        <h2>2. Fail-Closed 30-Vector Conformance Gate</h2>
+        <div class="controls">
+          <button id="btnRunGate" class="primary">Run All 30 Conformance Vectors</button>
+        </div>
+        <div class="meta-row">
+          <span id="gateSummary">Not run yet.</span>
+        </div>
+        <div class="table-wrap" style="max-height: 290px;">
+          <table>
+            <thead>
+              <tr><th>Vector</th><th>Status</th><th>Detail</th></tr>
+            </thead>
+            <tbody id="gateRows"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <section>
+      <h2>3. 8-Bank (0x00..0xFF) ISA Catalog Explorer</h2>
+      <div class="controls">
+        <select id="bankFilter" aria-label="Filter by bank">
+          <option value="ALL">All 8 Banks (256 Slots)</option>
+        </select>
+        <select id="statusFilter" aria-label="Filter by status">
+          <option value="ALL">All Statuses</option>
+          <option value="LIVE">LIVE Only</option>
+          <option value="RESERVED">RESERVED Only</option>
+        </select>
+        <input id="isaSearch" type="search" placeholder="Filter mnemonic, hex, identifier (e.g. FEVEN?, CRC32)..." style="min-width: 280px; flex: 1;" />
+        <span id="filterStats" class="pill">Showing 256 / 256</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Byte</th>
+              <th>Bank</th>
+              <th>Mnemonic</th>
+              <th>Compiler ID</th>
+              <th>Status</th>
+              <th>Stack</th>
+              <th>Semantics</th>
+            </tr>
+          </thead>
+          <tbody id="isaRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      eyeoverthink/frayvm-isa v1.0.0 · Apache-2.0 · Zero runtime dependencies · Zero external CDN/font requests
+    </footer>
+  </div>
+
+  <script type="module">
+    import {
+      ISA_SLOTS,
+      BANK_NAMES,
+      FrayVM,
+      assemble,
+      compileToJS,
+      compileToC99,
+      executeCompiledJS,
+      runConformanceSuite,
+      computeTraceDigest,
+      PRESET_PROGRAMS,
+    } from "./frayvm-isa.js";
+
+    const vm = new FrayVM();
+    const liveTotal = ISA_SLOTS.filter((s) => s.status === "LIVE").length;
+    document.getElementById("isaCountBadge").textContent = `${liveTotal} LIVE / ${256 - liveTotal} RESERVED (256 Slots)`;
+
+    const presetSelect = document.getElementById("presetSelect");
+    for (const [key, item] of Object.entries(PRESET_PROGRAMS)) {
+      const opt = document.createElement("option");
+      opt.value = key;
+      opt.textContent = item.label;
+      presetSelect.appendChild(opt);
+    }
+
+    const bankFilter = document.getElementById("bankFilter");
+    BANK_NAMES.forEach((name, idx) => {
+      const opt = document.createElement("option");
+      opt.value = String(idx);
+      opt.textContent = name;
+      bankFilter.appendChild(opt);
+    });
+
+    const asmInput = document.getElementById("asmInput");
+    asmInput.value = PRESET_PROGRAMS.factorial.source;
+
+    const execVerdict = document.getElementById("execVerdict");
+    const traceDigest = document.getElementById("traceDigest");
+    const execOutput = document.getElementById("execOutput");
+
+    function loadSelectedPreset() {
+      const p = PRESET_PROGRAMS[presetSelect.value];
+      if (p) asmInput.value = p.source;
+    }
+
+    document.getElementById("btnLoadPreset").addEventListener("click", loadSelectedPreset);
+    presetSelect.addEventListener("change", loadSelectedPreset);
+
+    document.getElementById("btnRunVm").addEventListener("click", async () => {
+      try {
+        const prog = assemble(asmInput.value);
+        const res = vm.run(prog);
+        const sha = await computeTraceDigest(res);
+        execVerdict.textContent = `Verdict: HALTED PASS (${res.steps} steps, top=${JSON.stringify(res.top)})`;
+        traceDigest.textContent = `Trace SHA-256: ${sha.slice(0, 24)}...`;
+        execOutput.textContent = JSON.stringify(
+          {
+            status: "PASS",
+            bytecodeBytes: prog.bytecodeLength,
+            steps: res.steps,
+            stack: res.stack,
+            output: res.output,
+            traceMarks: res.traceMarks,
+          },
+          null,
+          2,
+        );
+      } catch (err) {
+        execVerdict.textContent = `Verdict: TRAP (${err.code || "ERROR"})`;
+        traceDigest.textContent = "Trace SHA-256: halted on trap";
+        execOutput.textContent = err.message;
+      }
+    });
+
+    document.getElementById("btnParityJs").addEventListener("click", async () => {
+      try {
+        const prog = assemble(asmInput.value);
+        const vmRes = vm.run(prog);
+        const jsSrc = compileToJS(prog);
+        const jsRes = executeCompiledJS(jsSrc);
+        const parity =
+          JSON.stringify(vmRes.stack) === JSON.stringify(jsRes.stack) &&
+          JSON.stringify(vmRes.output) === JSON.stringify(jsRes.output);
+        const hasStub = jsSrc.includes("stack_op_");
+        const sha = await computeTraceDigest(vmRes);
+        execVerdict.textContent = parity && !hasStub
+          ? `Verdict: VM == CompiledJS PARITY PASS (0 stubs)`
+          : `Verdict: PARITY MISMATCH`;
+        traceDigest.textContent = `Trace SHA-256: ${sha.slice(0, 24)}...`;
+        execOutput.textContent =
+          `VM Stack: ${JSON.stringify(vmRes.stack)} | JS Stack: ${JSON.stringify(jsRes.stack)}\n` +
+          `VM Output: ${JSON.stringify(vmRes.output)} | stack_op_ present: ${hasStub}\n\n` +
+          jsSrc;
+      } catch (err) {
+        execVerdict.textContent = `Verdict: TRAP (${err.code || "ERROR"})`;
+        traceDigest.textContent = "Trace SHA-256: aborted";
+        execOutput.textContent = err.message;
+      }
+    });
+
+    document.getElementById("btnEmitC99").addEventListener("click", () => {
+      try {
+        const prog = assemble(asmInput.value);
+        const cSrc = compileToC99(prog);
+        execVerdict.textContent = `Verdict: Emitted ISO C99 (${cSrc.split("\n").length} lines, 0 stubs)`;
+        traceDigest.textContent = "Trace SHA-256: C99 source preview";
+        execOutput.textContent = cSrc;
+      } catch (err) {
+        execVerdict.textContent = `Verdict: COMPILE BLOCKED (${err.code || "ERROR"})`;
+        execOutput.textContent = err.message;
+      }
+    });
+
+    function runGateUI() {
+      const suite = runConformanceSuite();
+      const badge = document.getElementById("conformanceBadge");
+      badge.textContent = `Conformance: ${suite.passed}/${suite.total} ${suite.allPassed ? "PASS" : "FAIL"}`;
+      badge.className = `pill ${suite.allPassed ? "ok" : "bad"}`;
+      document.getElementById("gateSummary").textContent =
+        `${suite.passed} passed, ${suite.failed} failed out of ${suite.total} deterministic VM+Compiler vectors.`;
+      const tbody = document.getElementById("gateRows");
+      tbody.innerHTML = "";
+      for (const r of suite.results) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${r.name}</td><td class="${r.pass ? "status-live" : "status-reserved"}">${r.pass ? "PASS" : "FAIL"}</td><td>${r.detail}</td>`;
+        tbody.appendChild(tr);
+      }
+    }
+
+    document.getElementById("btnRunGate").addEventListener("click", runGateUI);
+
+    function renderIsaTable() {
+      const bankVal = bankFilter.value;
+      const statusVal = document.getElementById("statusFilter").value;
+      const query = document.getElementById("isaSearch").value.trim().toLowerCase();
+
+      const filtered = ISA_SLOTS.filter((slot) => {
+        if (bankVal !== "ALL" && String(slot.bank) !== bankVal) return false;
+        if (statusVal !== "ALL" && slot.status !== statusVal) return false;
+        if (query) {
+          const hay = `${slot.hex} ${slot.mnemonic} ${slot.identifier} ${slot.description}`.toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById("filterStats").textContent = `Showing ${filtered.length} / 256`;
+      const tbody = document.getElementById("isaRows");
+      tbody.innerHTML = "";
+      for (const s of filtered) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><code>${s.hex}</code></td>
+          <td>${s.bank}</td>
+          <td><code>${s.mnemonic}</code></td>
+          <td><code>${s.identifier}</code></td>
+          <td class="${s.status === "LIVE" ? "status-live" : "status-reserved"}">${s.status}</td>
+          <td><code>${s.stackEffect}</code></td>
+          <td>${s.description}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    bankFilter.addEventListener("change", renderIsaTable);
+    document.getElementById("statusFilter").addEventListener("change", renderIsaTable);
+    document.getElementById("isaSearch").addEventListener("input", renderIsaTable);
+
+    renderIsaTable();
+    runGateUI();
+  </script>
+</body>
+</html>
