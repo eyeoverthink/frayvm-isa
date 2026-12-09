@@ -1,19 +1,22 @@
 {
-  "name": "frayvm-isa",
-  "version": "1.0.0",
-  "type": "module",
-  "description": "Zero-dependency 8-bank (256-slot) deterministic stack VM, assembler, JS/C99 backend compiler, and fail-closed conformance gate.",
-  "license": "Apache-2.0",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/eyeoverthink/frayvm-isa.git"
-  },
-  "homepage": "https://eyeoverthink.github.io/frayvm-isa/",
-  "main": "src/frayvm-isa.js",
-  "scripts": {
-    "test": "node --test test/frayvm-isa.test.js"
-  },
-  "engines": {
-    "node": ">=20.0.0"
-  }
+    "name":  "@eyeoverthink/frayvm-isa",
+    "version":  "1.0.0",
+    "type":  "module",
+    "description":  "Zero-dependency 8-bank (256-slot) deterministic stack VM, assembler, JS/C99 backend compiler, and fail-closed conformance gate.",
+    "license":  "Apache-2.0",
+    "repository":  {
+                       "type":  "git",
+                       "url":  "https://github.com/eyeoverthink/frayvm-isa.git"
+                   },
+    "homepage":  "https://eyeoverthink.github.io/frayvm-isa/",
+    "main":  "src/frayvm-isa.js",
+    "scripts":  {
+                    "test":  "node --test test/frayvm-isa.test.js"
+                },
+    "engines":  {
+                    "node":  "\u003e=20.0.0"
+                },
+    "publishConfig":  {
+                          "access":  "public"
+                      }
 }
